@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATL MSA — Project Pipeline Tracker v7 (Dodge Network)</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0B0F1A;--card:#141926;--card2:#1a2030;--gold:#D4AF37;--green:#2ebe8a;--amber:#f49a2a;--red:#e85454;--blue:#4a9eff;--purple:#a67cff;--text:#e0e0e0;--dim:#8a8fa8;--border:#2a3045}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+h1,h2,h3{font-family:'DM Serif Display',serif;font-weight:400}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+
+.header{padding:10px 32px 8px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.header h1{font-size:22px;color:var(--gold)}
+.header .subtitle{color:var(--dim);font-size:12px}
+.header .updated{color:var(--dim);font-size:11px;margin-left:auto}
+
+.kpi-row{display:flex;gap:8px;padding:6px 32px;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 12px;flex:1;min-width:130px}
+.kpi .label{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:1px}
+.kpi .value{font-family:'DM Serif Display',serif;font-size:18px;color:var(--gold)}
+.kpi .sub{font-size:10px;color:var(--dim);margin-top:1px}
+
+.tabs{display:flex;gap:0;padding:0 32px;border-bottom:1px solid var(--border);background:var(--card)}
+.tab{padding:10px 20px;font-size:12px;font-weight:500;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+.section{display:none;padding:16px 32px 32px}
+.section.active{display:block}
+.section-title{font-size:18px;color:var(--gold);margin-bottom:4px}
+.section-sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+
+/* Filters */
+.filter-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.filter-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-right:4px}
+.filter-btn{background:var(--card2);border:1px solid var(--border);color:var(--dim);padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.filter-btn:hover{border-color:var(--gold);color:var(--text)}
+.filter-btn.active{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:700}
+.search-box{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:6px;font-size:12px;width:220px;font-family:'DM Sans',sans-serif;outline:none}
+.search-box:focus{border-color:var(--gold)}
+
+/* Project table */
+.proj-table{width:100%;border-collapse:collapse;font-size:11px}
+.proj-table th{text-align:left;padding:6px 8px;color:var(--dim);font-size:9px;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+.proj-table th:hover{color:var(--gold)}
+.proj-table th .sort-arrow{font-size:8px;margin-left:3px}
+.proj-table td{padding:6px 8px;border-bottom:1px solid rgba(42,48,69,0.3);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj-table tr:hover{background:rgba(212,175,55,0.05)}
+.proj-table .cat-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;flex-shrink:0}
+.stage-tag{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:700}
+.stage-C{background:rgba(46,190,138,0.15);color:var(--green)}
+.stage-S{background:rgba(244,154,42,0.15);color:var(--amber)}
+.val-cell{text-align:right;font-variant-numeric:tabular-nums}
+.table-footer{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:11px;color:var(--dim)}
+.page-btn{background:var(--card2);border:1px solid var(--border);color:var(--dim);padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif}
+.page-btn:hover{border-color:var(--gold);color:var(--text)}
+.page-btn.disabled{opacity:0.3;cursor:default}
+
+/* Bar charts */
+.bar-row{display:flex;align-items:center;margin-bottom:5px}
+.bar-label{width:140px;font-size:11px;color:var(--text);text-align:right;flex-shrink:0;padding-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:22px;background:rgba(42,48,69,0.4);border-radius:4px;overflow:hidden;position:relative;cursor:pointer}
+.bar-track:hover{background:rgba(42,48,69,0.6)}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.bar-info{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text);font-weight:500;white-space:nowrap}
+
+.chart-row{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;flex:1;min-width:300px}
+.chart-box h3{font-size:13px;color:var(--text);margin-bottom:10px}
+
+/* Trade demand */
+.trade-bar-label{width:170px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Project Pipeline Tracker</h1>
+  <div class="subtitle">Atlanta MSA — Dodge Construction Network Data · Skilled Trades Workforce Forecast</div>
+  <div class="updated">Dodge + Lightcast Staffing Patterns · May 2026 · <span id="projCount">400</span> Active Projects</div>
+</div>
+
+<div class="kpi-row" id="kpiRow"></div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab(0)">All Projects</div>
+  <div class="tab" onclick="showTab(1)">Market Analysis</div>
+  <div class="tab" onclick="showTab(2)">Trade Demand</div>
+</div>
+
+<div class="section active" id="sec0"></div>
+<div class="section" id="sec1"></div>
+<div class="section" id="sec2"></div>
+
+<script>
+/* Data: [name, owner, city, county, value, category, stage, status] */
+var D=[["Amazon Web Services Data Center","Amazon Data Services","Lithia Springs","DOUGLAS",310000000,"Data Center","C","Permit granted - Work underway"],["Sequoyah New Middle & High School","DeKalb County School District","Doraville","DEKALB",200000000,"Education","C","Construction underway - Target completion August 2026"],["Gas South Arena Renovation","Gwinnett Co Board Of Commissioner","Duluth","GWINNETT",176000000,"Recreation","S","Construction will begin April 2026 - Plans to complete in 2028"],["Northside Hospital Forsyth Expansion-Garage","Northside Hospital Forsyth","Cumming","FORSYTH",138856080,"Healthcare","S","GC award - Construction underway on site work"],["Encore Apartments at Medley/Retail Johns Creek PHASE 2","Toro Development Company","Duluth","FULTON",90000000,"Residential","C","Groundbreaking held - Work to begin within 60 days - Completion in ..."],["Medley Apartments (Phase 1)","Toro Development Company","Duluth","FULTON",83000000,"Residential","C","Construction underway - Opening late 2026"],["Heights at Smyrna - Apartments/Parking Garage/City O...","City of Smyrna","Smyrna","COBB",80000000,"Residential","C","Construction underway"],["I-85 South Crossing","Robinson Weeks Partners","Grantville","COWETA",78956700,"Warehouse/Logistics","S","Sitework underway - Work to begin within 60 days"],["840 Woodrow Apartments","EB5 Capital","Atlanta","FULTON",77000000,"Residential","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Spelman College Residence Hall","Spelman College","Atlanta","FULTON",64476683,"Education","S","Construction documents complete - Construction possible late May"],["TTRES Apartments Avira at Silver Comet Trail/Pool/Re...","","Powder Springs","COBB",60000000,"Residential","C","Sub bids received - Under review - Bid April 10 - Construction June"],["NWSL Atlanta Headquarters and Training Facility","AMB Group LLC (Arthur M Blank Family Found...","Marietta","COBB",60000000,"Commercial Office","S","Groundbreaking held - Work to begin within 60 days"],["Oakland Exchange Mixed Use PHASE 1","Urban Realty Partners","Atlanta","FULTON",53000000,"Residential","C","Construction underway"],["Declan Villa Rica Apartments","Fuqua Development LLC","Villa Rica","CARROLL",50000000,"Residential","C","Construction underway"],["The Center - CNN Center Redevelopment","CP Group","Atlanta","FULTON",50000000,"Retail/F&B","C","Construction underway"],["Fastenal Southeast US Distribution and Supply Chain ...","Anchor Construction LLC","Carrollton","CARROLL",49433760,"Warehouse/Logistics","S","Groundbreaking per feed content - Work to begin within 60 days - Co..."],["Broadstone Innovation Apartments","","Norcross","GWINNETT",46000000,"Residential","S","Permit Issued 04/06/2026 - Under care of Owner"],["Vida Verona Apartments/Retail/Swimming Pool","","Fairburn","FULTON",45990490,"Residential","C","Construction underway -Targeted completion Fall 2027"],["Enclave at Rosebud Mixed-Use","","Snellville","GWINNETT",43000000,"Residential","C","Construction underway"],["1275 Lawrenceville Highway Multifamily Development","Middle Street Partners","Lawrenceville","GWINNETT",41394060,"Residential","S","Permit obtained - Construction to start within 60 days - Owner usin..."],["The Sanctuary Apartments - Atlanta, GA","","Atlanta","FULTON",41200000,"Residential","S","Project bid - All subs received - Construction to start within 30-6..."],["UrbA ATL Apartments/Retail","Southeastern Development Associates LLC","Atlanta","FULTON",40000000,"Residential","C","Construction underway - Completion end of 2027"],["Prestwick - Westbury Apartments","","Decatur","DEKALB",36792396,"Residential","C","Construction underway"],["Sharon Springs Park Improvements","Forsyth County Parks & Recreation Department","Cumming","FORSYTH",36708091,"Recreation","C","Construction underway"],["The Wrenly Apartment Development Newnan Crossing/Pool","Thompson Thrift Construction","Newnan","COWETA",34672634,"Residential","C","Construction underway - Square footage updated"],["Garson Drive Lindbergh Beltline Apartments","Atlanta Beltline Inc","Atlanta","FULTON",33066679,"Residential","S","Permit Issued 04/27/2026"],["Rockmart Road Distribution Facility - Villa Rica, GA","Crow Holdings","Villa Rica","CARROLL",32382166,"Warehouse/Logistics","C","Construction underway - Completion December 2026"],["Ballpark Lane Apartments","Brand Properties","Lawrenceville","GWINNETT",30660330,"Residential","C","Construction underway - Updating architect information"],["Alta Newnan McIntosh","Wood Partners","Newnan","COWETA",28316923,"Residential","C","Construction underway - Targeted completion Fall 2027"],["Lakeside at Harrison Village","","Gainesville","HALL",28000000,"Residential","S","Groundbreaking - Work to begin within 60 days"],["The Collection Array","McKinley Homes","Atlanta","FULTON",27222810,"Residential","C","Construction underway"],["Fire Stations 5/16 & 27 Building Multiyear Construction","DeKalb County","Decatur","DEKALB",26588000,"Government","S","Contract award - Work to begin within 30 days - Bid December 31"],["Learning Center Additions","Home Depot USA Inc (Corp HQ)","Atlanta","COBB",26000000,"Education","S","Permit Issued 04/06/2026"],["Corso Atlanta Senior Living PHASE 2","Galerie Living - Village Park Senior Living","Atlanta","FULTON",25920760,"Healthcare","C","Construction underway - Building details updated"],["Marietta High School Renovations","Marietta City Schools","Marietta","COBB",25000000,"Education","S","Sub bids received March 24 and under review - Construction to start..."],["Monarch at the Creek Senior Living","","Newnan","COWETA",24877461,"Healthcare","S","Construction to start in June - All subs let"],["Home2 Suites by Hilton Buckhead/Swimming Pool","","Atlanta","FULTON",24835204,"Hospitality","S","Work possible to begin within 60 days"],["Buford North Distribution Center Bldg 200","Seefried Properties Inc","Buford","HALL",24222544,"Warehouse/Logistics","S","Construction underway"],["Shenandoah Warehouse Bldg 1","Crow Holdings","Newnan","COWETA",24056484,"Warehouse/Logistics","C","Construction underway - Structural details corrected"],["Brookside Reserve Townhouse Style Condos","","Alpharetta","FULTON",24000000,"Residential","C","Construction underway"],["Vela Park Development Apartments","","Decatur","DEKALB",24000000,"Residential","C","Construction underway"],["Carrollton Flats Apartments","Ledbetter Properties","Carrollton","CARROLL",23568707,"Residential","C","Construction underway - Completion in the second half of 2027"],["Ashford Park ES Renovations","DeKalb County School District","Atlanta","DEKALB",23526070,"Education","C","Construction underway - Completion anticipated May 2027"],["Temple DBI Renovations and Additions","HEBREW BENEVOLENT CONGREGATION","Atlanta","FULTON",21800000,"Education","S","Permit Issued 03/23/2026"],["Elyse Buckhead Condominium Tower-Swimming Pool","Kolter Signature Homes","Atlanta","FULTON",20000000,"Residential","S","Demolition underway - Work to begin within 60 days - Under care of ..."],["Amlajack Logistics Center","Shenandoah Development Group LP","Newnan","COWETA",16064184,"Warehouse/Logistics","S","Permit Issued 02/16/2026"],["Five Peachtree Senior Apartments","Lalani Ventures","Atlanta","FULTON",15547770,"Residential","S","Work to begin within 60 days - Completion November 2027"],["City Lights Boulevard North Apartments","","Atlanta","FULTON",15221324,"Residential","C","Construction underway - Completion late 2026"],["Residences of Hope Apartments - Atlanta, GA","","Atlanta","FULTON",15000000,"Residential","S","Sub bids to General Contractor/Gorman & Co., Inc. June 01 at 02:00 ..."],["Hillrose Market Apartments","Atlantic Companies","Roswell","FULTON",15000000,"Residential","S","Groundbreaking held - Work to begin within 60 days"],["Gwinnett Housing Corp Apartments Renovation","Gwinnett Housing Corporation","Norcross","GWINNETT",14500000,"Residential","C","Construction underway"],["Lawson Air Conditioning & Plumbing Headquarters","Lawson Air Conditioning & Plumbing, Inc.","Gainesville","HALL",14127234,"Warehouse/Logistics","C","Construction underway"],["Clark Atlanta University Dining Hall","Clark Atlanta University","Atlanta","FULTON",13900000,"Education","S","Construction to start within 30 days"],["Roswell Riverside Park","City of Roswell","Roswell","FULTON",12299308,"Recreation","C","Contract award - Work underway - Anticipation Completion By July 20..."],["La Vista Walk Apartments","","Atlanta","FULTON",12000000,"Residential","C","Permit Issued - Trade Permit Issued- Construction Underway"],["The Fifty Five Apartments","Gorman & Co., Inc.","Atlanta","FULTON",11804220,"Residential","C","Groundbreaking held - Work to begin within 60 days - Bid August 19"],["The Lovett School Theater Addition/Renovation","The Lovett School","Atlanta","FULTON",11000000,"Education","S","Permit Issued 04/27/2026"],["Georgia Tech 6th Floor Lab & Office","Georgia Advanced Technology Ventures","Atlanta","FULTON",11000000,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["New Townhome Building","8800 Roswell Rd Bldg B LLC","Atlanta","FULTON",10525342,"Residential","C","Permit Issued 1/22/2026"],["Buford North Distribution Center Bldg 300","Seefried Properties Inc","Buford","HALL",10246826,"Warehouse/Logistics","S","Construction underway"],["Brookhaven Police Department Real-Time Operations Ce...","City of Brookhaven","Atlanta","DEKALB",10114687,"Government","S","Contract award - Work to begin within 30 days - Bid January 21"],["ITEM: VAMC AHU 2 3 5 17 and 19 Replace","Dept of Veterans Affairs - VISN 7","Decatur","DEKALB",10000000,"Healthcare","S","Construction underway"],["Maintenance Engrg & Insp District 1 IDIQ","Georgia Department of Transportation (GDOT)","Atlanta","FULTON",10000000,"Commercial Office","S","Contract awarded - Construction targeted to begin in 30 days"],["The Shelby Apartments","","Brookhaven","DEKALB",10000000,"Residential","S","Permit Issued 02/23/2026"],["Lulah Hills Townhomes","Edens Limited Partnership","Decatur","DEKALB",10000000,"Residential","S","Construction underway"],["Senior Affordable Housing Apartments","","Avondale Estates","DEKALB",10000000,"Healthcare","C","Construction underway"],["Parking Deck Building Alteration","Bt Property LLC","Sandy Springs","FULTON",9825784,"Recreation","S","Permit Issued 3/23/2026"],["McCarthy Building Interior Remodel Floor 3","Cp Mob I & Ii Llc","Sandy Springs","FULTON",9723005,"Healthcare","S","Permit Issued 4/20/2026"],["New Zephyr Apartment Building","D.R. Horton","Atlanta","FULTON",9700640,"Residential","C","Permit Issued 3/30/2026"],["New Auburn Square Apartment Building","Auburn Square Llc","Atlanta","FULTON",9430960,"Residential","S","Permit Issued 12/12/2025"],["New Townhomes Building","Ashton Atlanta Residential Llc","Atlanta","FULTON",9192700,"Residential","C","Permit Issued - Trade Permit Issued- Construction Underway"],["389 Linden Ave Apartments","Pacific Point Realty","Atlanta","FULTON",9060280,"Residential","C","Permit Issued 01/12/2026"],["Home 2 Suites by Hilton - Gainesville GA","","Gainesville","HALL",8838676,"Hospitality","S","Sub bids received and under review - Construction within 30 - 45 days"],["New I Spring Building B","Cc Settingdown Llc","Cumming","FORSYTH",8837000,"Manufacturing","C","Construction underway - Building details updated"],["Storage Building","Fulton County Schools","Union City","FULTON",8700000,"Warehouse/Logistics","S","Permit Issued 04/06/2026"],["McEachern HS Grandstand Replacement","Cobb County School District","Powder Springs","COBB",8500000,"Education","S","Sub bids to Construction Manager/Parrish Construction Group May 12 ..."],["New Darul Huda Masjid Building","Darul Huda","Snellville","GWINNETT",8398815,"Institutional","S","Permit Issued 4/20/2026"],["New Storage Building","Dacula Logistics Park Llc","Dacula","GWINNETT",8215155,"Warehouse/Logistics","S","Permit Issued 02/02/2026"],["Office Building Alteration","City Of Atlanta","Hapeville","FULTON",8000000,"Commercial Office","S","Permit Issued 02/02/2026"],["Hampton Inn Hotel - Kennesaw, GA","Vector Hospitality","Town Center","COBB",8000000,"Hospitality","S","Contract award - Work to begin within 60 days"],["Big Shanty Elementary School Renovations","Cobb County School District","Kennesaw","COBB",7582814,"Education","S","Contract award - Work to begin within 60 days - Bid February 05"],["Auto Research and Dev Center Building Alteration","Mcp Northyards Owner Llc","Atlanta","FULTON",7500000,"Commercial Office","S","Permit Issued 01/26/2026"],["General Services Administration Building Interior Re...","Acadia Dc2 Assets Llc","Atlanta","FULTON",7448500,"Commercial Office","S","Permit Issued 01/26/2026"],["New Storage Facility Building","CK Stone Mountain Parking Lot LLC","Stone Mountain","GWINNETT",7372610,"Warehouse/Logistics","S","Permit Issued 01/12/2026"],["New Abbington At Midway Apartment Building","Dekalb Abbington At Midway","Decatur","DEKALB",7098045,"Residential","S","Permit Issued 4/6/2026"],["New Multifamily Building","Victory Cdc Prop Inc","Atlanta","FULTON",7066640,"Residential","S","Permit Issued 02/16/2026"],["Sunset Ave Apartment","Westside Future Fund","Atlanta","FULTON",7000000,"Residential","C","Construction underway"],["Union City - Hunter Road Speculative Warehouse REBID","CH AFH I UNION CITY L L C","Union City","FULTON",6736876,"Warehouse/Logistics","S","Contract award - Work underway - Bid December 16"],["New Senior Community Building","First Baptist Church Gresham","Decatur","DEKALB",6634943,"Healthcare","S","Permit Issued 01/26/2026"],["Tru By Hilton Hotel","Limestone Hotel Group Llc","Gainesville","HALL",6600000,"Hospitality","C","Construction underway - Building details updated"],["Elysium Health and Wellness Medical Office Bldg","Atlas Blanc Holdings LLC","Atlanta","FULTON",6400000,"Healthcare","S","Permit Issued 3/9/2026"],["Gwinnett County Department of Support Services REBID","Gwinnett County","Lawrenceville","GWINNETT",6365000,"Commercial Office","S","Contract awarded - Construction targeted to begin in 30 days - Bid ..."],["Office Building Alteration","Highwoods Realty Limited Partnership","Atlanta","DEKALB",6356210,"Commercial Office","S","Permit Issued 02/16/2026"],["Keystone Baptist Church Building Alteration","Keystone Baptist Church","Acworth","COBB",6238201,"Institutional","S","Permit Issued 01/19/2026"],["Vela Park Development Townhomes","","Decatur","DEKALB",6200000,"Residential","C","Construction underway - Title updated"],["New Retail Building","The Furniture and Mattress Warehouse LP","Marietta","COBB",6200000,"Retail/F&B","S","Permit Issued 02/16/2026"],["New Holiday Inn Express and Suites Hotel Building","Holiday Inn Express","Lawrenceville","GWINNETT",6100000,"Hospitality","C","Permit Issued 01/19/2026"],["Euhm Diagnostic And Treatment Building","Emory University","Atlanta","FULTON",6075000,"Healthcare","S","Permit Issued 02/09/2026"],["Forsyth Physicians Center PHASE 2","Istar North Old Atlanta Road LLC","Cumming","FORSYTH",6000000,"Healthcare","S","Permit Issued 03/30/2026"],["New Publix Supermarket #2142 Decatur GA","Edens Limited Partnership","Decatur","DEKALB",5990023,"Retail/F&B","S","Permit Issued 3/16/2026"],["McNair Middle School Reconfiguration","Fulton County Schools","Atlanta","FULTON",5894000,"Education","S","Contract award - Work to begin within 60 days - Bid March 24"],["ITEM: M. Agnes Jones Elementary HVAC Upgrades","Atlanta Public Schools (APS)","Atlanta","FULTON",5830000,"Education","S","Sub bids received January 07 and under review - Construction antici..."],["Evershed Sutherland Law Firm Offices Bank of America...","CP Group","Atlanta","FULTON",5500000,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Houlihan Lokey Bank Building Tenant Improvement","Cousins 3060 Peachtree Sub Llc","Atlanta","FULTON",5300000,"Retail/F&B","S","Permit Issued 04/06/2026"],["Old Lawrenceville Library Administration Renovation","Gwinnett County","Lawrenceville","GWINNETT",5273000,"Other","S","Contract awarded - Construction targeted to begin in 30 days - Bid ..."],["Taft Office 20th Floor Suite 2000 Renovation","Highwoods Realty Ltd","Atlanta","FULTON",5100000,"Commercial Office","S","Permit Issued 02/09/2026"],["Arnall Middle School Renovations","Coweta County School System","Newnan","COWETA",5040681,"Education","S","Contract award - Work to begin within 60 days - Bid January 22"],["Atlanta Athletic Club Highlands Golf Course Johns Creek","Atlanta Athletic Club","Johns Creek","FULTON",5000000,"Recreation","S","Permit Issued 01/26/2026"],["Sugarloaf Towneship Townhomes","","Duluth","GWINNETT",5000000,"Residential","S","Land acquired - Construction documents in progress - waiting permit..."],["Industrial Building Alteration","Alchemy Place Lofts Llc","Atlanta","GWINNETT",5000000,"Manufacturing","S","Permit Issued 01/12/2026"],["School Building Alteration","Board Of Education Of Coweta Co","Sharpsburg","COWETA",5000000,"Education","S","Permit Issued 4/20/2026"],["Taft Office 21st Floor Suite 2100 Renovation","Hrlp One Alliance LLC","Atlanta","FULTON",4700000,"Commercial Office","S","Permit Issued 02/09/2026"],["Pinnacle Building Renovation","","Atlanta","FULTON",4595500,"Commercial Office","S","Permit Issued 1/19/2026"],["The Center - Phase 2C Level 1","Rref Iv-cp Iii Marietta Stllc","Atlanta","FULTON",4460000,"Hospitality","S","Permit Issued 02/02/2026"],["New Commercial Building","Riverbend Shiloh Properties LLC","Alpharetta","FORSYTH",4364400,"Commercial Office","S","Permit Issued 03/16/2026"],["Grady Memorial Hospital Lab Phase 3 Building","Grady Memorial Hospital","Atlanta","FULTON",4239494,"Healthcare","S","Permit Issued 3/30/2026"],["New Townhomes Building","Gdci Ga 9 LP","Gainesville","HALL",4184950,"Residential","C","Permit Issued 03/16/2026"],["Industrial Building Alteration","2700 Northeast Expy Llc","Atlanta","DEKALB",4167360,"Manufacturing","S","Permit Issued 02/09/2026"],["Magill Elementary School Building Interior Finish","Gwinnett County Board of Education","Loganville","GWINNETT",4141615,"Education","S","Permit Issued 01/12/2026"],["Yellow Store Rehabilitation","Westside Future Fund","Atlanta","FULTON",4100000,"Retail/F&B","S","Construction underway"],["GAC Athletic Field House","Greater Atlanta Christian School","Norcross","GWINNETT",4100000,"Recreation","S","Groundbreaking held - Work to begin within 60 days - Completion Jan..."],["New Distribution Center","Euphoric Southside Llc","Atlanta","FULTON",4000000,"Warehouse/Logistics","S","Permit Issued 03/02/2026"],["Taft Office Building 19Th Floor Renovation","Highwoods Realty Ltd","Atlanta","FULTON",4000000,"Commercial Office","S","Permit Issued 02/09/2026"],["New Townhome Building","Eastwood Homes","Cartersville","BARTOW",4000000,"Residential","C","Permit Issued 03/30/2026"],["F1 Arcade at Interlock Atlanta","","Atlanta","FULTON",4000000,"Recreation","C","Permit Issued - Trade Permit Issued- Construction Underway"],["New Multifamily Building","Highland Boulevard Llc","Atlanta","FULTON",4000000,"Residential","S","Permit Issued 3/2/2026"],["Sheridan Drive Townhomes","Luxe Properties Inc","Atlanta","FULTON",3946700,"Residential","C","Permit Issued 01/12/2026"],["Ivy Falls Building 700 J","","Duluth","GWINNETT",3878367,"Commercial Office","S","Sub bids to General Contractor/Dockery Group Llc ASAP"],["New Townhomes Building","Waterside Lanier Venture Partners Llc","Buford","GWINNETT",3843000,"Residential","C","Permit Number 03/16/2026"],["ITEM: Fairplay Middle School HVAC and Roof Renovations","Douglas County School System","Douglasville","DOUGLAS",3802279,"Education","S","Contract award - Work underway - Bid January 30"],["New Townhome Building","Sherwood Square Townhome Assoc Inc","Flowery Branch","HALL",3801200,"Residential","C","Permit Issued 2/16/2026"],["The Red Barn Apartments","","Cartersville","BARTOW",3769312,"Residential","S","Construction underway"],["1121 Allene Apartments","1121 Allene Owner LLC","Atlanta","FULTON",3572751,"Residential","C","Construction underway - Completion August 2026"],["Office And Warehouse Building Alteration","Af5 120 Inw Llc","Atlanta","COBB",3500000,"Warehouse/Logistics","S","Permit Issued 2/16/2026"],["Industrial Building Alteration","Bk3000 Llc","Norcross","GWINNETT",3500000,"Manufacturing","S","Permit Issued 02/02/2026"],["Office Building Alteration","Pr Avalon Phase I Owner LLC","Alpharetta","FULTON",3500000,"Commercial Office","S","Permit Issued 02/23/2026"],["Jefferson Parkway Elementary Renovations","Coweta County School System","Newnan","COWETA",3279743,"Education","S","Contract award - Work to begin within 30 days - Bid February 26"],["New Townhome Building","Waterside Lanier Venture Partners Llc","Buford","GWINNETT",3277260,"Residential","C","Permit Issued 02/16/2026"],["GSU T Deck Parking Garage & Building Renovation","Georgia State University","Atlanta","FULTON",3269760,"Education","S","Contract award - Amount Undetermined - Work to begin within 30 days..."],["Stein Steel The Central Track Cottages","Empire - Edward Andrews Homes LLC","Atlanta","FULTON",3250000,"Residential","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Cristo Rey Atlanta Jesuit High School Gym Building A...","Cristo Rey Atlanta Jesuit High School","Atlanta","FULTON",3200000,"Education","S","Permit Issued 02/09/2026"],["Thomas Crossroads Elementary Renovations","Coweta County School System","Sharpsburg","COWETA",3165357,"Education","S","Contract award - Work to begin within 30 days - Bid February 12"],["ITEM: Centennial Academy K8 HVAC Upgrades","Atlanta Independent School System","Atlanta","FULTON",3000000,"Education","S","Sub bids received December 05 and under review - Construction to st..."],["New Rivian Phase 2 6Th Floor","Portman Management","Atlanta","FULTON",3000000,"Commercial Office","S","Permit Issued 02/02/2026"],["ITEM: Seven Schools Bleacher Installation","DeKalb County School District","Tucker","DEKALB",3000000,"Education","S","Contract award - Work to begin within 30 days - Anticipated Complet..."],["Emory University Building Renovation","Emory","Atlanta","DEKALB",3000000,"Education","S","Permit Issued 03/30/2026"],["Vela Park Development Pavilion","","Decatur","DEKALB",3000000,"Other","C","Construction underway - Title updated"],["John Foy and Associates Suite 600 Buildout","Buckhead 33 Owner Llc","Atlanta","FULTON",3000000,"Commercial Office","S","Permit Issued 03/30/2026"],["Sfm Concourse Building B Interior Renovation","City of Atlanta Department of Aviation - H...","Atlanta","FULTON",2998799,"Retail/F&B","S","Permit Issued 2/23/2026"],["Office Building Interior Renovation","Development Authority Of Fulton","Atlanta","FULTON",2987222,"Commercial Office","S","Permit Issued 02/02/2026"],["New Residential Building","East Buford, Llc","Suwanee","GWINNETT",2902249,"Residential","S","Permit Issued 3/4/2026"],["Piedmont Hospital Building Alteration","Piedmont Hospital Inc","Atlanta","FULTON",2900000,"Healthcare","S","Permit Issued 01/19/2026"],["New Retail Building","Leather City Partners Llc","Buford","GWINNETT",2900000,"Retail/F&B","S","Permit Issued 03/02/2026"],["New Multifamily Building","105 Mcdonough Blvd Llc","Atlanta","FULTON",2898716,"Residential","S","Permit Issued 3/2/2026"],["Office Building Renovation","Northcreek Property Owner Llc","Atlanta","FULTON",2893984,"Commercial Office","S","Permit Issued 02/16/2026"],["St Francis of Assisi Classroom Addition","St Francis of Assisi Catholic Church","Cartersville","BARTOW",2859570,"Institutional","S","Permit Issued 02/23/2026"],["The Red Barn Townhomes","","Cartersville","BARTOW",2826984,"Residential","S","Construction underway"],["New Townhome Building","","Atlanta","FULTON",2760000,"Residential","S","Permit Issued 02/02/2026"],["Children Healthcare Atlanta Scottish Rite Building L...","Scottish Rite Hospital","Atlanta","FULTON",2753885,"Healthcare","S","Permit Issued 03/23/2026"],["Slam School Building Phase 4 Renovation","School Development Greenbriar Llc","Atlanta","FULTON",2750000,"Education","S","Permit Issued 02/23/2026"],["Goddard Pre-School","Goddard School Headquarters","Smyrna","COBB",2750000,"Education","S","Permit Issued 03/23/2026"],["Tapestry House Assisted Living Building Alteration","Alpharetta Equities Holcomb Llc","Alpharetta","FULTON",2692129,"Healthcare","S","Permit Issued 03/23/2026"],["ITEM: 2026 Summer Painting Services","Fulton County Schools","Milton","FULTON",2675369,"Education","S","Contract award - Work to begin within 30 days - Bid February 10"],["Gordon White Parkside","Ackerman & Co","Atlanta","FULTON",2673520,"Residential","C","Construction underway"],["Nidec Aerospace Building Interior Finish","Exeter 5835 Oakbrook Llc","Norcross","GWINNETT",2655749,"Manufacturing","S","Permit Issued 03/30/2026"],["New Commercial Building","Bridge Road Holdings LLC","Alpharetta","FULTON",2655297,"Commercial Office","S","Permit Issued 03/09/2026"],["Brownsville Pointe Restaurant/Retail","Focused Community Strategies/FCS","Atlanta","FULTON",2617570,"Residential","S","Groundbreaking held - Work to begin within 60 days - Completion end..."],["Estoria Urgent Care Center","Grady Health Systems","Atlanta","FULTON",2616364,"Healthcare","S","Bid of February 12 closed - Construction assumed to begin in March"],["New Industrial Building","Cc Settingdown Llc","Cumming","FORSYTH",2605000,"Warehouse/Logistics","C","Construction underway - Building details updated"],["Home Depot Treehouse Building Alteration","Home Depot USA Inc (Corp HQ)","Atlanta","COBB",2513745,"Commercial Office","S","Permit Issued 01/26/2026"],["Arthur M Blank Hospital Level III Unit","Children's Healthcare of Atlanta","Atlanta","DEKALB",2500000,"Healthcare","S","Permit Issued 02/09/2026"],["The Galloway School Building Alteration","Galloway School","Atlanta","FULTON",2500000,"Education","S","Permit Issued 03/09/2026"],["Residential Building Alteration","","Marietta","COBB",2500000,"Residential","S","Permit Issued 1/15/2026"],["Camber Crossing Condominiums","Lennar Ga","Atlanta","FULTON",2400000,"Residential","C","Construction underway"],["Ebster Teen Outdoor Area & Restroom Improvement","City of Decatur","Decatur","DEKALB",2387189,"Recreation","S","Contract award - Work to begin within 30 days - Bid April 10"],["Fifth Third Bank Dacula","Fifth Third Bank","Dacula","GWINNETT",2344981,"Retail/F&B","S","Permit Issued 01/12/2026"],["New Retail Building","Swvp Alpharetta Llc","Alpharetta","FULTON",2340024,"Retail/F&B","S","Permit Issued 03/09/2026"],["New Cherokee Town and Country Club","Cherokee Town & Country Club","Atlanta","FULTON",2320000,"Recreation","S","Permit Issued 03/30/2026"],["New Arcadia 1850 Apartment Building Parking Garage","Tlv Re Mf V Buford Owner Llc","Buford","GWINNETT",2300000,"Recreation","C","Permit Issued 11/17/2025"],["Office Building Alteration","Selig Enterprises Inc (Corp Office)","Atlanta","FULTON",2300000,"Commercial Office","S","Permit Issued 01/12/2026"],["Pruitt Health Building","Piedmont Healthcare","Atlanta","FULTON",2266345,"Healthcare","S","Permit Issued 03/30/2026"],["Commercial Building Alteration","Caribou 1320 Ridgeland Parkway LLC","Alpharetta","FORSYTH",2231225,"Commercial Office","S","Permit Issued 03/16/2026"],["Commercial Building Alteration","Development Authority of Fulton County","Alpharetta","FULTON",2200000,"Commercial Office","S","Permit Issued 03/09/2026"],["Piedmont Atlanta Hospital Building 1St Floor Renovation","Piedmont Atlanta Hospital","Atlanta","FULTON",2100000,"Healthcare","S","Permit Issued 1/26/2026"],["Detention Center Parking & Security Upgrades REBID","Gwinnett County","Lawrenceville","GWINNETT",2069960,"Other","S","Contract award - Work to begin within 30 days - Bid March 12"],["Commercial Building Alteration","H And M Alpharetta Llc","Alpharetta","FULTON",2000000,"Retail/F&B","S","Permit Issued 03/09/2026"],["New Berne Townhomes Building 2","","Atlanta","FULTON",2000000,"Residential","C","Construction underway"],["K9 Resorts Suwanee Ga Building REBID","K-9 Resorts Daycare & Luxury Hotels (Main ...","Suwanee","GWINNETT",2000000,"Other","S","Permit Issued 2/9/2026"],["Office Building Alteration","Cole Of Kennesaw Ga LLC","Marietta","COBB",2000000,"Commercial Office","S","Permit Issued 03/30/2026"],["Warehouses Building","CONE COMMERCIAL REAL ESTATE","Marietta","COBB",2000000,"Warehouse/Logistics","S","Permit Issued 4/22/2026"],["New Industrial Building","Lew Hudson Family Limited Partnership","Buford","GWINNETT",2000000,"Manufacturing","S","Permit Issued 01/26/2026"],["New Grove Park Townhomes","Atlanta Land Trust","Atlanta","FULTON",1988000,"Residential","C","Permit Issued 12/4/2025"],["Piedmont Community Imaging At Marietta","Piedmont Healthcare","Marietta","COBB",1975000,"Healthcare","S","Permit Issued 2/4/2026"],["Dolvin Elementary School Building Alteration","Fulton County Board of Education","Alpharetta","FULTON",1968637,"Education","S","Permit Issued 03/23/2026"],["ITEM: East Coweta Middle School Reroof","Coweta County School System","Senoia","COWETA",1907731,"Education","S","Contract award - Work to begin within 30 days - Bid March 03"],["New Townhomes Building","Sherwood Square Townhome Assoc Inc","Flowery Branch","HALL",1900400,"Residential","S","Permit Issued 02/09/2026"],["Retail Building Tenant Improvement","Atlantic Station","Atlanta","FULTON",1900000,"Retail/F&B","S","Permit Issued 03/09/2026"],["Peach State Academy Sandy Springs","Peach State Academy","Sandy Springs","FULTON",1870000,"Education","S","Permit Issued 03/23/2026"],["Miscellaneous Bundle Project","Atlanta Public Schools (APS)","Atlanta","FULTON",1830000,"Education","S","Sub bids received February 27 and under review - Construction to st..."],["Wipotec Storage Building Expansion","OCS Checkweighers Inc","Lawrenceville","GWINNETT",1807593,"Manufacturing","S","Permit Issued 03/30/2026"],["Publix Super Market Alteration","Kite Realty Group","Lawrenceville","GWINNETT",1800000,"Retail/F&B","S","Permit Issued 03/09/2026"],["Retail Building Alteration","Ivt Trowbridge Crossing Sandy Springs Llc","Sandy Springs","FULTON",1800000,"Retail/F&B","S","Permit Issued 03/23/2026"],["Special Needs Schools of Gwinnett Expansion","Special Needs School of Gwinnett","Lawrenceville","GWINNETT",1800000,"Education","S","Contract award - Work to begin within 60 days - Anticipated Complet..."],["Commercial Building Alteration","Founders Emc Llc","Alpharetta","FULTON",1750000,"Warehouse/Logistics","S","Permit Issued 02/02/2026"],["Occupational Therapy Office Alteration","Mercer Gsa Llc","Chamblee","DEKALB",1726818,"Healthcare","S","Permit Issued 02/09/2026"],["Dowell ES Renovations","Cobb County School District","Marietta","COBB",1659600,"Education","S","Contract award - Work to begin within 30 days Anticipated completio..."],["Office Building Alteration","Rubicon Capital Partners Llc","Norcross","GWINNETT",1659000,"Commercial Office","S","Permit Issued 01/12/2026"],["New South City Townhomes Building","Northwest Townhomes Llc","Atlanta","FULTON",1636382,"Residential","S","Permit Issued 03/02/2026"],["Office Building Alteration","The William Breman Jewish Home","Johns Creek","FULTON",1629267,"Commercial Office","S","Permit Issued 01/26/2026"],["Hebron Christian Academy Building Alteration","Hebron Christian Academy","Dacula","GWINNETT",1624099,"Education","S","Permit Issued 03/02/2026"],["Greystar Office Building Build Out","Piedmont Office Realty Trust","Atlanta","FULTON",1616146,"Commercial Office","S","Permit Issued 2/9/2026"],["New Townhomes Building","Eastwood Homes","Cartersville","BARTOW",1600000,"Residential","C","Permit Issued 02/02/2026"],["Hillrose Market Townhomes","Atlantic Companies","Roswell","FULTON",1600000,"Residential","S","Groundbreaking held - Work to begin within 60 days"],["Temple City Museum Renovation","City of Temple","Temple","CARROLL",1589131,"Other","S","Bid of December 19 closed - Construction assumed to begin in February"],["Office Building Alteration","Gig Vaoi Overlook LLC","Atlanta","COBB",1550000,"Commercial Office","S","Permit Issued 03/16/2026"],["Jams Building Tenant Build Out","Cousins Properties","Atlanta","FULTON",1549750,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["City of Refuge Affordable Units","City of Refuge","Atlanta","FULTON",1540000,"Residential","C","Permits under review - Construction possible 30 days"],["Riveron Office 2nd Floor Interior Remodel","Simon Property Group","Atlanta","FULTON",1538601,"Commercial Office","S","Permit Issued 03/02/2026"],["King's Chapel Presbyterian Church - Carrollton GA","King's Chapel Presbyterian","Carrollton","CARROLL",1522027,"Institutional","S","Bid of October 24 closed - Construction assumed to begin in January"],["Trust at East Lake PH 2","Atlanta Land Trust","Atlanta","DEKALB",1507725,"Residential","C","Construction underway"],["Kabat Chapman Office Building Buildout","1150 Spring Street Lpa Delaware LP","Atlanta","FULTON",1500000,"Commercial Office","S","Permit Issued 03/30/2026"],["Fitness Center Alteration","Rpt Newnan Llc","Newnan","COWETA",1500000,"Recreation","S","Permit Issued 2/16/2026"],["Convenience Store & Gas Station","MBP Llc","Duluth","GWINNETT",1500000,"Retail/F&B","S","Permit Issued 02/02/2026"],["Trinity School Building Interior Renovation Level 200","Trinity School","Atlanta","FULTON",1500000,"Education","S","Permit Issued 1/29/2026"],["Chattahoochee Nature Center Kingfisher Hall","Chattahoochee Nature Center","Roswell","FULTON",1500000,"Education","S","Permit Issued 2/2/2026"],["Tractian Building Build Out","Dancord Corp","Atlanta","FULTON",1500000,"Commercial Office","S","Permit Issued 03/30/2026"],["Commercial Building Buildout","Quincy Bradford LLC","Atlanta","FULTON",1500000,"Retail/F&B","S","Permit Issued 03/02/2026"],["Landmark Properties Atl Office Building Renovation","Northcreek Property Owner Llc","Atlanta","FULTON",1488375,"Commercial Office","S","Permit Issued 02/16/2026"],["Socomec Building Interior Finish","Riverbend Shawnee Ridge Props Llc","Suwanee","GWINNETT",1468591,"Manufacturing","S","Permit Issued 1/19/2026"],["Cobb County DOT Management Center Upgrades","Cobb County","Marietta","COBB",1403575,"Commercial Office","S","Bid of October 23 closed - Construction assumed to begin in January"],["Piedmont Transplant Clinic 6th Floor Build Out","Piedmont Hospital Inc","Atlanta","FULTON",1400000,"Healthcare","S","Permit Issued 02/16/2026"],["Commercial Building Alteration","Perimeter Summit 2 Owner Llc","Atlanta","DEKALB",1372850,"Commercial Office","S","Permit Issued 01/12/2026"],["Commercial Building Alteration","Perimeter Summit 2 Owner Llc","Atlanta","DEKALB",1361726,"Commercial Office","S","Permit Issued 01/12/2026"],["2083 Fairburn Rd Police Department Shop Expansion REBID","City of Douglasville","Douglasville","DOUGLAS",1321300,"Other","C","Contract award - Work underway - Bid December 01"],["Retail Building Alteration","Scg Johns Creek Llc","Johns Creek","FULTON",1309097,"Retail/F&B","S","Permit Issued 01/26/2026"],["New Dental Office Building","Apex Dental Properties Llc","Sharpsburg","COWETA",1260042,"Healthcare","S","Permit Issued 03/30/2026"],["Commercial Building Buildout","Quincy Bradford LLC","Atlanta","FULTON",1250000,"Retail/F&B","S","Permit Issued 03/02/2026"],["Commercial Building Alteration","Scythe Union Hill Llc","Alpharetta","FORSYTH",1244200,"Commercial Office","S","Permit Issued 03/09/2026"],["New Purpose Built Communities Office Building","Lodge Developent Llc","Atlanta","FULTON",1237447,"Commercial Office","S","Permit Issued 02/02/2026"],["Medical Building Alteration","Prado Century Place LLC","Atlanta","DEKALB",1214018,"Healthcare","S","Permit Issued 02/16/2026"],["East Cobb Baptist Church Building Addition","East Cobb Baptist Church","Marietta","COBB",1200000,"Institutional","S","Permit Issued 2/2/2026"],["Commercial Building Alteration","","Alpharetta","FULTON",1200000,"Commercial Office","S","Permit Issued 01/26/2026"],["Retail Building Alteration","Development Authority Of Fulto","Alpharetta","FULTON",1200000,"Retail/F&B","S","Permit Issued 01/12/2026"],["The Simpson Organization Office Building Interior Al...","Pr Ii Regions Plaza Llc","Atlanta","FULTON",1200000,"Commercial Office","S","Permit Issued 12/9/2025"],["ITEM: Elm Street Elementary School Reroof","Coweta County School System","Newnan","COWETA",1199940,"Education","S","Contract award - Work to begin within 30 days - Bid March 03"],["Commercial Building Alteration","Chipt Atlanta Buffington Llc","Atlanta","FULTON",1161000,"Commercial Office","S","Permit Issued 03/23/2026"],["Commercial Building Alteration","Frg X Ga1 Lp","Alpharetta","FORSYTH",1117500,"Commercial Office","S","Permit Issued 02/23/2026"],["Commercial Building Alteration","McDonald Development Company","Cumming","FORSYTH",1101025,"Commercial Office","S","Permit Issued 1/19/2026"],["Office Building Alteration","Piedmont 200 Galleria Owner LLC","Atlanta","COBB",1100000,"Commercial Office","S","Permit Issued 2/23/2026"],["New Convenience Store","","Smyrna","COBB",1100000,"Retail/F&B","S","Permit Issued 2/2/2026"],["Hotel Building Alteration","Selig Enterprises Inc (Corp Office)","Atlanta","FULTON",1100000,"Hospitality","S","Permit Issued 03/09/2026"],["Office Building Alteration","Windward Ownership Llc","Alpharetta","FULTON",1075000,"Commercial Office","S","Permit Issued 03/16/2026"],["New Clubhouse Building","West Hwy 78 Villa Rica Property Owner Llc","Villa Rica","CARROLL",1059741,"Other","S","Permit Issued 01/26/2026"],["Commercial Building Renovation","","Marietta","COBB",1057763,"Commercial Office","S","Permit Issued 1/13/2026"],["Emory University Hospital Building Operating Room Le...","Emory Healthcare","Atlanta","FULTON",1050000,"Healthcare","S","Permit Issued 2/2/2026"],["New Coal Mountain Building","Atlantic Residential","Cumming","FORSYTH",1020000,"Retail/F&B","S","Permit Issued 03/16/2026"],["City of Powder Springs Park Restroom Improvements - ...","City Of Powder Springs","Powder Springs","COBB",1008871,"Recreation","S","Permit Issued 03/16/2026"],["Medical Building Alteration","Studio Plaid, LLC","Marietta","COBB",1005600,"Healthcare","S","Permit Issued 1/30/2026"],["Chattahoochee Country Club Alteration","Chattahoocee Country Club","Gainesville","HALL",1000000,"Warehouse/Logistics","S","Permit Issued 03/23/2026"],["Roswell Surgery Center","Roswell Surgery Center LLC","Alpharetta","FULTON",1000000,"Healthcare","S","Permit Issued 03/23/2026"],["New Asphalt Plant Building","Asphalt Cj Llc","Newnan","COWETA",1000000,"Manufacturing","S","Permit Issued 03/02/2026"],["ITEM: Avana on Main - Atlanta GA","Avana on Main","Atlanta","FULTON",1000000,"Residential","S","Contract award - Work underway - Bid October 18"],["Gas Station Building Alteration","Krg Acworth Stilesboro Llc","Kennesaw","COBB",1000000,"Other","S","Permit Issued 3/9/2026"],["ITEM: CGMS Gymnasium Bleacher Replacement","DeKalb County School District","Decatur","DEKALB",1000000,"Education","S","Contract award - Work to begin within 30 days - Bid"],["Inman Quarter Upgrades","Jamestown","Atlanta","FULTON",1000000,"Residential","C","Construction underway - Under care of Owner"],["New Townhomes Building","Eastwood Homes","Cartersville","BARTOW",1000000,"Residential","S","Permit Issued 01/19/2026"],["Pnc Bank Building Interior Renovation","Halpern Enterprises, Inc.","Atlanta","FULTON",1000000,"Retail/F&B","S","Permit Issued 03/30/2026"],["New Dental Office Building","Kwon Properties Loganville Llc","Loganville","GWINNETT",1000000,"Healthcare","S","Permit Issued 03/02/2026"],["Emory Hospital Midtown","Emory Healthcare","Atlanta","FULTON",1000000,"Healthcare","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Spruill Studios","Spruill Center for the Arts","Chamblee","DEKALB",1000000,"Residential","S","Construction underway - Completion June 2026"],["Commercial Building Alteration","Pacific Oak Sor Georgia 400 Ce","Alpharetta","FULTON",993775,"Commercial Office","S","Permit Issued 02/02/2026"],["Crunch Fitness - Lilburn GA","CR Fitness Holdings, LLC","Lilburn","GWINNETT",992105,"Recreation","S","Bid of January 29 closed - Construction assumed to begin in March"],["Alloy Personal Training - Acworth, GA","MLY Fitness 1 LLC","Acworth","COBB",992105,"Recreation","S","Bid of January 14 closed - Construction assumed to begin in February"],["New Liquor Store","Carters Pulse Inc","Cartersville","BARTOW",988851,"Retail/F&B","S","Permit Issued 2/16/2026"],["Office Building Alteration","","Alpharetta","FULTON",974840,"Commercial Office","S","Permit Issued 03/02/2026"],["New Legacy Park Drive Office Building","Ssjc Real Estate Partners Llc","Lawrenceville","GWINNETT",971943,"Commercial Office","S","Permit Issued 3/23/2026"],["Hospital Alterations","EHCA Dunwoody Llc","Johns Creek","FULTON",965000,"Healthcare","S","Permit Issued 01/26/2026"],["Simpson Middle School Renovations","Cobb County School District","Marietta","COBB",960522,"Education","S","Contract award - Work to begin within 60 days - Anticipated Complet..."],["Flock Safety Building Build Out","Piedmont Office Realty Trust","Atlanta","FULTON",957739,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Wellstar Douglas Medical Center Alteration","Douglas County Hospital","Douglasville","DOUGLAS",942592,"Healthcare","S","Permit Issued 03/23/2026"],["Commercial Building Alteration","Amana Academy","Smyrna","COBB",930000,"Education","S","Permit Issued 03/23/2026"],["Office Building Alteration","Cci Associates Llc","Atlanta","COBB",927742,"Commercial Office","S","Permit Issued 03/30/2026"],["Qts Atlanta Dc2 Building Renovation","Quality Technology Services","Atlanta","FULTON",927000,"Data Center","S","Permit Issued 3/10/2026"],["Office Building Alteration","Cousins Properties","Atlanta","FULTON",922000,"Commercial Office","S","Permit Issued 03/23/2026"],["New Townhome Building","Taylor Morrison Homes of Georgia","Buford","GWINNETT",920000,"Residential","S","Permit Issued 01/12/2026"],["New Retail Building","Carrollton Flats Llc","Carrollton","CARROLL",915144,"Retail/F&B","S","Permit Issued 02/09/2026"],["Whole Foods (Kennesaw GA)","Whole Foods Market Group","Kennesaw","COBB",911367,"Retail/F&B","S","Permit Issued 03/23/2026"],["Hospital Building Alteration","Fulton County Hospital Authority","Sandy Springs","FULTON",902511,"Healthcare","S","Permit Issued 02/23/2026"],["All Strong Building Interior Finish","Pancal Newpoint Three 225 Llc","Lawrenceville","GWINNETT",902123,"Warehouse/Logistics","S","Permit Issued 3/2/2026"],["Lululemon Retail Building Tenant Build Out","Jamestown Pcs Lp","Atlanta","FULTON",900000,"Retail/F&B","S","Permit Issued 02/23/2026"],["Government Office Building Alteration","United States Of America","Decatur","DEKALB",900000,"Commercial Office","S","Permit Issued 02/09/2026"],["Office Building Alteration","Cobb County","Smyrna","COBB",900000,"Commercial Office","S","Permit Issued 02/16/2026"],["Retail Building Alteration","Chungs TKD","Milton","FULTON",900000,"Retail/F&B","S","Permit Issued 03/23/2026"],["Office Building Alteration","Us Vi Peachtreellc","Atlanta","FULTON",900000,"Commercial Office","S","Permit Issued 03/09/2026"],["Commercial Building Interior Finish","IntraHealth Group","Snellville","GWINNETT",897631,"Commercial Office","S","Permit Issued 1/16/2026"],["ITEM: Ben T. Zinn Combustion Lab New Air Compressor ...","Georgia Institute of Technology/Georgia Tech","Atlanta","FULTON",891817,"Education","S","Contract award - Work to begin within 60 days - Bid April 23"],["Apartment Building Alteration","","Roswell","FULTON",884600,"Residential","S","Permit Issued 02/02/2026"],["Office Building Alteration","Tso Johns Creek Lp","Duluth","FULTON",882323,"Commercial Office","S","Permit Issued 02/16/2026"],["Office Building Alteration","Rejv Concourse Atlanta Llc","Sandy Springs","FULTON",876500,"Commercial Office","S","Permit Issued 03/23/2026"],["Commercial Building Interior Finish","New Hampton Place mobile Llc","Snellville","GWINNETT",866400,"Commercial Office","S","Permit Issued 2/4/2026"],["Retail Building Alteration","Rcg-gainesville Vii Llc","Gainesville","HALL",864500,"Retail/F&B","S","Permit Issued 02/02/2026"],["Office Building Alteration","Mid American Apartments","Atlanta","FULTON",857122,"Commercial Office","S","Permit Issued 02/16/2026"],["Commercial Building Alteration","Ebp Bluegrass","Alpharetta","FORSYTH",852500,"Commercial Office","S","Permit Issued 2/23/2026"],["Life Skill Autism Academy Building Tenant Build Out","Dg Cascadellc","Atlanta","FULTON",850000,"Healthcare","S","Permit Issued 02/23/2026"],["Mcguirewoods Office Building Alteration","MCPP 1075 PEACHTREE LLC","Atlanta","FULTON",850000,"Commercial Office","S","Permit Issued 03/02/2026"],["Ivester Early College North Science Lab Building Ren...","Hall County Board Of Education","Gainesville","HALL",850000,"Education","S","Permit Issued 3/16/2026"],["U-Haul Neighborhood Dealership Alteration","Drkin Pop Llc","Roswell","FULTON",847778,"Other","S","Permit Issued 03/02/2026"],["New Golden Pantry Food And Gas Building","All Day Property, INC.","Lawrenceville","GWINNETT",824382,"Retail/F&B","S","Permit Issued 03/09/2026"],["New Golf Lounge","Gfac Real Estate Llc","Marietta","COBB",810390,"Recreation","S","Permit Issued 03/16/2026"],["Van Cleef and Arpels Phipps Plaza Interior Renovation","Simon Properties","Atlanta","FULTON",810000,"Retail/F&B","S","Permit Issued 03/16/2026"],["Alpharetta - Georgia 400 Center Office Bldg Renovations","Third And Urban","Alpharetta","FULTON",807375,"Commercial Office","S","Bid of November 19 closed - Construction assumed to begin in January"],["Medical Building Alteration","Cpi Ahp Windy Hill Road Mob Owner","Marietta","COBB",800000,"Healthcare","S","Permit Issued 02/02/2026"],["Commercial Building Alteration","JLC Marietta Street LLC","Atlanta","FULTON",800000,"Commercial Office","S","Permit Issued 3/30/2026"],["Emory University Whscab 2nd Floor Renovation","Emory University School of Medicine","Atlanta","DEKALB",785000,"Education","S","Permit Issued 03/23/2026"],["Brawner Hall Kitchen Renovation","City of Smyrna","Smyrna","COBB",783582,"Other","S","Bid of January 7 closed - Construction assumed to begin in February"],["Nike Factory Store Building Interior Finish","Sugarloaf Mills Ltd Partnership","Lawrenceville","GWINNETT",780000,"Retail/F&B","S","Permit Issued 02/09/2026"],["Office Building Alteration","Cobb Hospital Inc","Powder Springs","COBB",774175,"Commercial Office","S","Permit Issued 2/2/2026"],["Commercial Building Alteration","City Of Atlanta","Atlanta","FULTON",755543,"Recreation","S","Permit Issued 02/16/2026"],["Industrial Building Alteration","Dhsc 1200 Llc","Atlanta","DEKALB",754220,"Manufacturing","S","Permit Issued 03/30/2026"],["Arhaus Building Phase 3","Cpi Phipps Ktd Liability Co","Atlanta","FULTON",750000,"Retail/F&B","C","Permit Issued - Trade Permit Issued- Construction Underway"],["New Commercial Building","Advantage Investment Properties, Llc","Gainesville","HALL",750000,"Commercial Office","S","Permit Issued 03/02/2026"],["Retail Building Alteration","","Johns Creek","FULTON",747849,"Retail/F&B","S","Permit Issued 2/16/2026"],["Utility Building Interior Fit Up","Lcc Office Acquisitions Llc","Atlanta","FULTON",744656,"Commercial Office","S","Permit Issued 02/09/2026"],["Oasis Dental Office (Villa Rica, GA)","Oasis Dental Office","Villa Rica","CARROLL",738660,"Healthcare","S","Sub bids to General Contractor/UJAMAA Construction SE LLC May 22 by..."],["ITEM: P25-18 Ups Replacement","Forsyth County Schools","Cumming","FORSYTH",734967,"Education","S","Contract award - Amount Undetermined - Work to begin within 30 days..."],["Commercial Building Alteration","Hall Terra Investments Llc","Cumming","FORSYTH",734500,"Commercial Office","S","Permit Issued 03/0/2026"],["New Residential Building","","Flowery Branch","HALL",730000,"Residential","S","Permit Issued 03/02/2026"],["Dance Studio Building Alteration","East Cobb Crossing Llc","Marietta","COBB",729000,"Education","S","Permit Issued 02/02/2026"],["Arthritis Foundation Office Building","Peachtree Partners Iii","Atlanta","FULTON",723026,"Commercial Office","S","Permit Issued 03/30/2026"],["New Forsyth County Water and Sewer Maintenance Wareh...","Forsyth County","Cumming","FORSYTH",713313,"Warehouse/Logistics","S","Permit Issued 02/16/2026"],["New Apartment Building","","Atlanta","FULTON",709369,"Residential","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Wells Fargo Bank Building Alteration","Wachovia Bank","Gainesville","HALL",700000,"Retail/F&B","S","Permit Issued 02/02/2026"],["Office Building Alteration","Piedmont 100 Galleria Llc","Atlanta","COBB",700000,"Commercial Office","S","Permit Issued 02/09/2026"],["Cll Bakery Building Alteration","Core Atlanta Spring Street Llc","Atlanta","FULTON",700000,"Retail/F&B","S","Permit Issued 02/09/2026"],["New Commercial Building","Advantage Investment Properties, Llc","Gainesville","HALL",700000,"Commercial Office","S","Permit Issued 03/02/2026"],["Salto Systems Office Building Interior Alteration","Buckhead 33 Owner Llc","Atlanta","FULTON",696584,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["ITEM: Bethesda ES - Roof Replacement","Gwinnett County Board of Education","Lawrenceville","GWINNETT",694250,"Education","S","Contract award - Work to begin within 60 days - Bid February 19"],["ITEM: Lindley MS Flooring Replacement","Cobb County School District","Mableton","COBB",692127,"Education","S","Contract award - Work to begin within 60 days - Anticipated Complet..."],["Commercial Building Alteration","Bci Iv Windward Ridge Bc Llc","Alpharetta","FORSYTH",681650,"Commercial Office","S","Permit Issued 03/02/2026"],["Commercial Building Alteration","G&I IX 3400 Rivergreen Llc","Duluth","GWINNETT",681530,"Commercial Office","S","Permit Issued 3/2/2026"],["Bank Building Alteration","Fischer Marketplace Llc","Sharpsburg","COWETA",680419,"Retail/F&B","S","Permit Issued 03/30/2026"],["Commercial Building Suite 500","EQT Real Estate","Duluth","GWINNETT",680000,"Commercial Office","S","Permit Issued 02/23/2026"],["Commercial Building Alteration","North Point Office Center LLC","Alpharetta","FULTON",679120,"Commercial Office","S","Permit Issued 03/23/2026"],["Pccp Building Tenant Build Out","Reep-impic Ofc Prominence Atlanta Llc","Atlanta","FULTON",671000,"Commercial Office","S","Permit Issued 02/09/2026"],["ITEM: New Holland Leadership Academy HVAC Replacement","Gainesville City School System","Gainesville","HALL",671000,"Education","S","Contract award - Work to begin within 30 days - Bid March 23"],["Storage Building Alteration","Bolton Park","Atlanta","FULTON",660000,"Warehouse/Logistics","S","Permit Issued 3/16/026"],["Commercial Building Interior Finish","Pancal Newpoint Three 225 Llc","Lawrenceville","GWINNETT",658693,"Commercial Office","S","Permit Issued 3/2/2026"],["Walter P. Moore Office Suite 1600","Jamestown LP","Atlanta","FULTON",650000,"Commercial Office","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Medical Office Building Alteration","Prado Century Place LLC","Atlanta","DEKALB",645526,"Healthcare","S","Permit Issued 02/09/2026"],["Retail Building Alteration","Johns Bridge Triangle Llc","Alpharetta","FULTON",637824,"Retail/F&B","S","Permit Issued 03/23/2026"],["Retail Building Alteration","Mall Of Georgia Llc","Buford","GWINNETT",623846,"Retail/F&B","S","Permit Issued 03/30/2026"],["Cycle Gear - Akers Mill Square (Atlanta, GA )","Cycle Gear","Atlanta","COBB",616883,"Other","S","Permit Issued 02/23/2026"],["Neptune Technology Office Building 1200 Interior Finish","3100 Breckinridge Llc","Duluth","GWINNETT",608657,"Commercial Office","S","Permit Issued 03/30/2026"],["Hotel Building Alteration","Lrp Hotels Of Alpharetta LLC","Alpharetta","FULTON",600000,"Hospitality","S","Permit Issued 03/09/2026"],["Cunningham Bounds Building Interior Alteration","Hrlp One Alliance LLC","Atlanta","FULTON",600000,"Healthcare","S","Permit Issued 2/5/2026"],["Logistics Center Alteration","","Lithia Springs","DOUGLAS",600000,"Warehouse/Logistics","S","Permit Issued 03/16/2026"],["Gold's Gym at Buckhead Station","Helix2 FFS","Atlanta","FULTON",600000,"Recreation","S","Permit Issued 03/16/2026"],["Dental Office Building Alteration","","Atlanta","FULTON",595000,"Healthcare","S","Permit Issued 03/23/2026"],["Piedmont Crest Condominiums Building","Piedmont Ccrest Condominiums","Atlanta","FULTON",590000,"Residential","S","Permit Issued 12/12/2025"],["Coach Retail Building Remodel","","Atlanta","FULTON",581000,"Retail/F&B","S","Permit Issued 03/02/2026"],["Extra Space Storage Building Alteration","Ssi Chamblee Llc","Chamblee","DEKALB",560540,"Warehouse/Logistics","S","Permit Issued 02/09/2026"],["New Townhome Building","Lee Land Farms Llc","Gainesville","HALL",560000,"Residential","S","Permit Issued 3/2/2026"],["New Longreen Residential Condo Building","EA Homes LP","Atlanta","FULTON",559380,"Residential","S","Permit Issued 3/25/2026"],["Commercial Building Alteration","","Marietta","COBB",554714,"Commercial Office","S","Permit Issued 1/21/2026"],["Retail Building Alteration","Karasi Group Llc","Johns Creek","FULTON",552029,"Retail/F&B","S","Permit Issued 02/16/2026"],["New Multifamily Building","Lawrence Holdings LLC","Atlanta","FULTON",550000,"Residential","S","Permit Issued 02/09/2026"],["Office Building Alteration","Se Georgia Property Owner LLC","Roswell","FULTON",537772,"Commercial Office","S","Permit Issued 03/23/2026"],["Veterinary Building Alteration","Embry Village Sc Llc","Tucker","DEKALB",537524,"Healthcare","S","Permit Issued 03/23/2026"],["Martin Luther King Jr Pool Infrastructure Replacement","Atlanta Public Schools (APS)","Atlanta","FULTON",536673,"Education","S","Permit Issued 02/09/2026"],["Petfolk Veterinary Care TI - Johns Creek, GA","Petfolk","Johns Creek","FULTON",525070,"Other","C","GC Award - Sub pricing in - Work start May"],["Institute of Nuclear Power Operation Building Altera...","Institute of Nuclear Power Operations","Atlanta","COBB",523443,"Commercial Office","S","Permit Issued 03/16/2026"],["Office Building Floor 4 Alteration","Cousins Properties","Atlanta","FULTON",512000,"Commercial Office","S","Permit Issued 03/16/2026"],["Mars Hill Community Church Alteration","Mars Hill Community Church","Powder Springs","COBB",505000,"Institutional","S","Permit Issued 02/09/2026"],["Office Building Alteration","Ayp Holdings Llc","Atlanta","GWINNETT",502029,"Commercial Office","S","Permit Issued 03/23/2026"],["No Days Off Performance Institute Building Interior","Hollywood Properties Of Alpharetta Llc","Alpharetta","FORSYTH",501250,"Recreation","S","Permit Issued 03/30/2026"],["HCSD Bus Maintenance Facility Office Phase 1","Hall County Board Of Education","Gainesville","HALL",500000,"Education","S","Permit Issued 02/09/2026"],["Commercial Building Addition","3575 Piedmont Road Owner Llc","Atlanta","FULTON",500000,"Commercial Office","S","Permit Issued 2/13/2026"],["ITEM: Lithonia (GA) Walmart Supercenter 1340-1005 SP","Walmart","Lithonia","DEKALB",500000,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner J..."],["Whole Foods (Atlanta GA)","Whole Foods Market Group","Atlanta","FULTON",500000,"Retail/F&B","S","Contract award - Work possible within 60 days - Bid February 10"],["New Lumber Yard Building","Barnett R Est Holdings Llc","Newnan","COWETA",500000,"Warehouse/Logistics","S","Permit Issued 02/02/2026"],["Harrison High School Building Alteration","Cobb County Board Of Education","Kennesaw","COBB",500000,"Education","S","Permit Issued 03/02/2026"],["3DE Building","3565 Piedmont Road Owner Llc","Atlanta","FULTON",500000,"Commercial Office","S","Permit Issued 02/16/2026"],["Lawrenceville (GA) Walmart Supercenter 3388-1011 SP","Walmart","Lawrenceville","GWINNETT",500000,"Retail/F&B","S","GC Awarded - Construction to Start on June 2026 - GC Bids to owner ..."],["The Interlock 6th Floor Office Building Buildout","","Atlanta","FULTON",500000,"Commercial Office","S","Permit Issued 12/22/2025"],["ITEM: Union City (GA) Walmart Supercenter 855-1005 SP","Walmart","Union City","FULTON",500000,"Retail/F&B","S","GC Awarded - Construction to Start on July 2026 - GC Bids to owner ..."],["ITEM: Villa Rica (GA) Walmart Supercenter 2732-1005 SP","Walmart","Villa Rica","CARROLL",500000,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner J..."],["ITEM: Snellville (GA) Walmart Supercenter 3389-1013 ...","Walmart","Snellville","GWINNETT",0,"Retail/F&B","S","GC Awarded - Construction to Start on June 2026 - GC Bids to owner ..."],["Emory University Hospital Building Floor 2","Emory University","Atlanta","DEKALB",500000,"Healthcare","C","Permit Issued - Trade Permit Issued- Construction Underway"],["Atlanta Promise Church Building Alteration","Atlanta Promise Church Inc","Suwanee","GWINNETT",500000,"Institutional","S","Permit Issued 02/23/2026"],["Roswell (GA) Walmart Supercenter 1578-1011 SP","Walmart","Roswell","FULTON",500000,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner F..."],["ITEM: Snellville (GA) Walmart Sam's Club 4739-1013 C...","Walmart","Snellville","GWINNETT",0,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner A..."],["ITEM: Douglasville (GA) WM Sam's Club 8211-1015 CAPX...","Walmart","Douglasville","DOUGLAS",0,"Retail/F&B","S","GC Awarded - Construction to Start on June 2026 - GC Bids to owner ..."],["ITEM: Newnan (GA) Walmart Supercenter 494-1004 SP","Walmart","Newnan","COWETA",0,"Retail/F&B","S","GC Awarded - Construction to Start on April 2026 - GC Bids to owner..."],["ITEM: Oakwood (GA) Walmart Sam's Club 6644-1015 CAPX...","Walmart","Oakwood","HALL",0,"Retail/F&B","S","GC Awarded - Construction to Start on June 2026 - GC Bids to owner ..."],["Studio Sogo Office Building Renovation","","Atlanta","FULTON",500000,"Commercial Office","S","Permit Issued 02/09/2026"],["Newnan (GA) Walmart Supercenter 494-1011 CAPXREF","Walmart","Newnan","COWETA",0,"Retail/F&B","S","GC Awarded - Construction to Start on June 2026 - GC Bids to owner ..."],["ITEM: Stone Mountain (GA) Walmart Sprctr 1184-1012 C...","Walmart","Stone Mountain","GWINNETT",0,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner M..."],["ITEM: Lithonia (GA) Walmart Supercenter 4472-1003 SP","Walmart","Stonecrest","DEKALB",500000,"Retail/F&B","S","GC Awarded - Construction to Start on April 2026 - GC Bids to owner..."],["Marietta (GA) Walmart Supercenter 3611.1007-SUP-SP-2026","Walmart","Marietta","COBB",0,"Retail/F&B","C","GC Awarded - Construction to Start May 2026 - GC Bids to owner Febr..."],["Snellville (GA) Walmart Supercenter 3389-1014 SP","Walmart","Snellville","GWINNETT",500000,"Retail/F&B","S","GC Awarded - Construction to Start on May 2026 - GC Bids to owner M..."]];
+
+var CAT_COLORS={"Healthcare":"#e85454","Data Center":"#4a9eff","Warehouse/Logistics":"#2ebe8a","Manufacturing":"#a67cff","Education":"#f49a2a","Hospitality":"#D4AF37","Residential":"#00d4ff","Commercial Office":"#8a8fa8","Retail/F&B":"#ff6b9d","Institutional":"#a67cff","Government":"#D4AF37","Recreation":"#2ebe8a","Parking":"#8a8fa8","Other":"#555"};
+
+/* Lightcast Staffing Patterns — ATL MSA Construction (68,418 workers, Q2 2025)
+   SOC-based employment shares used to weight trade demand per project dollar */
+var LIGHTCAST={
+  "Electricians":{emp:11158,share:0.1631,soc:"47-2111"},
+  "HVAC":{emp:6176,share:0.0903,soc:"49-9021"},
+  "Plumbers":{emp:4231,share:0.0618,soc:"47-2152"},
+  "Sheet Metal":{emp:987,share:0.0144,soc:"47-2211"},
+  "Heavy Equipment":{emp:528,share:0.0077,soc:"47-2073"},
+  "Welders":{emp:394,share:0.0058,soc:"51-4121"},
+  "Maintenance":{emp:266,share:0.0039,soc:"49-9071"},
+  "Millwrights":{emp:197,share:0.0029,soc:"49-9044"},
+  "Mechatronics":{emp:1,share:0.0000,soc:"17-3024"}
+};
+
+/* Which trades apply per sector (unchanged) */
+var TRADE_MAP={
+  "Healthcare":["HVAC","Electricians","Plumbers","Sheet Metal","Welders"],
+  "Data Center":["Electricians","HVAC","Sheet Metal","Welders","Heavy Equipment","Maintenance","Mechatronics","Plumbers"],
+  "Warehouse/Logistics":["Electricians","HVAC","Plumbers","Welders","Heavy Equipment","Maintenance","Mechatronics"],
+  "Manufacturing":["Electricians","HVAC","Plumbers","Welders","Heavy Equipment","Maintenance","Mechatronics","Millwrights"],
+  "Education":["HVAC","Electricians","Plumbers","Welders"],
+  "Hospitality":["HVAC","Electricians","Plumbers"],
+  "Residential":["HVAC","Electricians","Plumbers"],
+  "Commercial Office":["HVAC","Electricians","Plumbers","Sheet Metal"],
+  "Retail/F&B":["HVAC","Electricians","Plumbers"],
+  "Institutional":["HVAC","Electricians","Plumbers"],
+  "Government":["HVAC","Electricians","Plumbers","Heavy Equipment","Welders"],
+  "Recreation":["HVAC","Electricians","Plumbers","Heavy Equipment","Welders"],
+  "Parking":["Electricians","Heavy Equipment"],
+  "Other":["Electricians","HVAC","Plumbers"]
+};
+
+/* Labor intensity: field workers per $1M construction value by sector.
+   Based on ENR/RS Means construction labor benchmarks.
+   MEP-heavy sectors (Healthcare, Data Center) need more trades workers per dollar. */
+var LABOR_INTENSITY={
+  "Healthcare":4.5,"Data Center":5.0,"Warehouse/Logistics":2.5,
+  "Manufacturing":3.5,"Education":3.5,"Hospitality":3.0,
+  "Residential":3.0,"Commercial Office":3.0,"Retail/F&B":2.5,
+  "Institutional":3.0,"Government":3.0,"Recreation":2.5,
+  "Parking":2.0,"Other":2.5
+};
+
+/* Estimate headcount per trade for a single project */
+function estimateHeadcount(proj){
+  var val=proj[4]; // project value
+  var cat=proj[5]; // sector
+  if(!val||val<=0) return {};
+  var intensity=LABOR_INTENSITY[cat]||3.0;
+  var totalWorkers=val/1e6*intensity;
+  var trades=TRADE_MAP[cat]||["Electricians","HVAC","Plumbers"];
+  /* Distribute workers among applicable trades using Lightcast share weights */
+  var totalShare=0;
+  trades.forEach(function(t){totalShare+=(LIGHTCAST[t]?LIGHTCAST[t].share:0.005);});
+  var result={};
+  trades.forEach(function(t){
+    var s=LIGHTCAST[t]?LIGHTCAST[t].share:0.005;
+    result[t]=totalWorkers*(s/totalShare);
+  });
+  return result;
+};
+
+var activeCat="all",activeStage="all",activeCounty="all",searchTerm="",sortCol=4,sortAsc=false,page=0,perPage=50;
+
+function fmt$(n){if(!n)return"—";if(n>=1e9)return"$"+(n/1e9).toFixed(1)+"B";if(n>=1e6)return"$"+(n/1e6).toFixed(1)+"M";if(n>=1e3)return"$"+(n/1e3).toFixed(0)+"K";return"$"+n;}
+
+function getFiltered(){
+  return D.filter(function(p){
+    if(activeCat!=="all"&&p[5]!==activeCat) return false;
+    if(activeStage!=="all"&&p[6]!==activeStage) return false;
+    if(activeCounty!=="all"&&p[3]!==activeCounty) return false;
+    if(searchTerm){
+      var s=searchTerm.toLowerCase();
+      if(p[0].toLowerCase().indexOf(s)===-1&&p[1].toLowerCase().indexOf(s)===-1&&p[2].toLowerCase().indexOf(s)===-1) return false;
+    }
+    return true;
+  });
+}
+
+function showTab(idx){
+  document.querySelectorAll('.tab').forEach(function(t,i){t.className='tab'+(i===idx?' active':'');});
+  document.querySelectorAll('.section').forEach(function(s,i){s.className='section'+(i===idx?' active':'');});
+}
+
+function renderKPIs(){
+  var fp=getFiltered();
+  var totalVal=0,valued=0,constr=0;
+  var cats={},counties={};
+  fp.forEach(function(p){
+    if(p[4]>0){totalVal+=p[4];valued++;}
+    if(p[6]==='C') constr++;
+    cats[p[5]]=(cats[p[5]]||0)+1;
+    counties[p[3]]=(counties[p[3]]||0)+1;
+  });
+  var topCat=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];})[0]||"—";
+  var topCounty=Object.keys(counties).sort(function(a,b){return counties[b]-counties[a];})[0]||"—";
+  
+  var html='';
+  html+='<div class="kpi"><div class="label">Active Projects</div><div class="value">'+fp.length+'</div><div class="sub">of '+D.length+' total in pipeline</div></div>';
+  html+='<div class="kpi"><div class="label">Total Pipeline Value</div><div class="value">'+fmt$(totalVal)+'</div><div class="sub">'+valued+' projects with disclosed values</div></div>';
+  html+='<div class="kpi"><div class="label">Under Construction</div><div class="value" style="color:var(--green)">'+constr+'</div><div class="sub">'+(fp.length-constr)+' pre-construction / starting</div></div>';
+  html+='<div class="kpi"><div class="label">Top Sector</div><div class="value" style="font-size:15px">'+topCat+'</div><div class="sub">'+cats[topCat]+' projects</div></div>';
+  html+='<div class="kpi"><div class="label">Hottest County</div><div class="value" style="font-size:15px">'+topCounty.charAt(0)+topCounty.slice(1).toLowerCase()+'</div><div class="sub">'+counties[topCounty]+' projects</div></div>';
+  document.getElementById('kpiRow').innerHTML=html;
+  document.getElementById('projCount').textContent=fp.length;
+}
+
+/* Tab 0: All Projects */
+function renderProjects(){
+  var fp=getFiltered();
+  // Sort
+  var sorted=fp.slice().sort(function(a,b){
+    var va=a[sortCol],vb=b[sortCol];
+    if(typeof va==='string') va=va.toLowerCase();
+    if(typeof vb==='string') vb=vb.toLowerCase();
+    if(va<vb) return sortAsc?-1:1;
+    if(va>vb) return sortAsc?1:-1;
+    return 0;
+  });
+  
+  var totalPages=Math.ceil(sorted.length/perPage);
+  if(page>=totalPages) page=Math.max(0,totalPages-1);
+  var start=page*perPage,end=Math.min(start+perPage,sorted.length);
+  var pageData=sorted.slice(start,end);
+  
+  // Filters
+  var allCats={},allCounties={};
+  D.forEach(function(p){allCats[p[5]]=true;allCounties[p[3]]=true;});
+  
+  var html='';
+  html+='<div class="filter-row"><span class="filter-label">Search</span><input class="search-box" type="text" placeholder="Project name, owner, or city..." value="'+searchTerm+'" oninput="searchTerm=this.value;page=0;renderProjects();renderKPIs()"></div>';
+  
+  html+='<div class="filter-row"><span class="filter-label">Sector</span>';
+  html+='<button class="filter-btn '+(activeCat==="all"?"active":"")+'" onclick="activeCat=\'all\';page=0;renderProjects();renderKPIs()">All</button>';
+  Object.keys(allCats).sort().forEach(function(c){
+    html+='<button class="filter-btn '+(activeCat===c?"active":"")+'" onclick="activeCat=\''+c.replace(/'/g,"\\'")+'\';page=0;renderProjects();renderKPIs()">'+c+'</button>';
+  });
+  html+='</div>';
+  
+  html+='<div class="filter-row"><span class="filter-label">Stage</span>';
+  html+='<button class="filter-btn '+(activeStage==="all"?"active":"")+'" onclick="activeStage=\'all\';page=0;renderProjects();renderKPIs()">All</button>';
+  html+='<button class="filter-btn '+(activeStage==="C"?"active":"")+'" onclick="activeStage=\'C\';page=0;renderProjects();renderKPIs()">Construction</button>';
+  html+='<button class="filter-btn '+(activeStage==="S"?"active":"")+'" onclick="activeStage=\'S\';page=0;renderProjects();renderKPIs()">Pre-Construction</button>';
+  html+='</div>';
+  
+  html+='<div class="filter-row"><span class="filter-label">County</span>';
+  html+='<button class="filter-btn '+(activeCounty==="all"?"active":"")+'" onclick="activeCounty=\'all\';page=0;renderProjects();renderKPIs()">All</button>';
+  var sortedCounties=Object.keys(allCounties).sort();
+  sortedCounties.forEach(function(c){
+    html+='<button class="filter-btn '+(activeCounty===c?"active":"")+'" onclick="activeCounty=\''+c+'\';page=0;renderProjects();renderKPIs()">'+c.charAt(0)+c.slice(1).toLowerCase()+'</button>';
+  });
+  html+='</div>';
+  
+  // Table
+  var cols=[{n:"Project",i:0},{n:"Owner",i:1},{n:"City",i:2},{n:"County",i:3},{n:"Value",i:4},{n:"Sector",i:5},{n:"Stage",i:6},{n:"Status",i:7}];
+  html+='<table class="proj-table"><tr>';
+  cols.forEach(function(c){
+    var arrow=sortCol===c.i?(sortAsc?'\u25B2':'\u25BC'):'';
+    html+='<th onclick="sortCol='+c.i+';sortAsc=sortCol==='+c.i+'?!sortAsc:false;page=0;renderProjects()">'+c.n+'<span class="sort-arrow">'+arrow+'</span></th>';
+  });
+  html+='</tr>';
+  
+  pageData.forEach(function(p){
+    var color=CAT_COLORS[p[5]]||'#555';
+    html+='<tr>';
+    html+='<td style="font-weight:500;color:var(--text)" title="'+p[0]+'">'+p[0]+'</td>';
+    html+='<td style="color:var(--dim)" title="'+p[1]+'">'+(p[1]||'—')+'</td>';
+    html+='<td>'+p[2]+'</td>';
+    html+='<td>'+p[3].charAt(0)+p[3].slice(1).toLowerCase()+'</td>';
+    html+='<td class="val-cell">'+(p[4]>0?fmt$(p[4]):'—')+'</td>';
+    html+='<td><span class="cat-dot" style="background:'+color+'"></span>'+p[5]+'</td>';
+    html+='<td><span class="stage-tag stage-'+p[6]+'">'+(p[6]==='C'?'Construction':'Pre-Constr.')+'</span></td>';
+    html+='<td style="color:var(--dim);max-width:200px" title="'+p[7]+'">'+p[7]+'</td>';
+    html+='</tr>';
+  });
+  html+='</table>';
+  
+  html+='<div class="table-footer"><span>Showing '+(start+1)+'–'+end+' of '+sorted.length+' projects</span><span>';
+  html+='<button class="page-btn'+(page===0?' disabled':'')+'" onclick="if(page>0){page--;renderProjects()}">&larr; Prev</button> ';
+  html+='Page '+(page+1)+' of '+totalPages+' ';
+  html+='<button class="page-btn'+(page>=totalPages-1?' disabled':'')+'" onclick="if(page<'+(totalPages-1)+'){page++;renderProjects()}">&rarr; Next</button>';
+  html+='</span></div>';
+  
+  document.getElementById('sec0').innerHTML=html;
+}
+
+/* Tab 1: Market Analysis */
+function renderFilterBar(){
+  var filters=[];
+  if(activeCat!=="all") filters.push({label:"Sector: "+activeCat,clear:"activeCat='all'"});
+  if(activeCounty!=="all") filters.push({label:"County: "+activeCounty.charAt(0)+activeCounty.slice(1).toLowerCase(),clear:"activeCounty='all'"});
+  if(activeStage!=="all") filters.push({label:"Stage: "+(activeStage==="C"?"Construction":"Pre-Construction"),clear:"activeStage='all'"});
+  if(filters.length===0) return "";
+  var html='<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px 14px;background:rgba(212,175,55,0.08);border:1px solid var(--gold);border-radius:8px">';
+  html+='<span style="font-size:11px;color:var(--gold);font-weight:700;margin-right:4px">FILTERED:</span>';
+  filters.forEach(function(f){
+    html+='<span style="font-size:11px;color:var(--text);background:var(--card2);padding:3px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px">'+f.label;
+    html+='<span style="cursor:pointer;color:var(--red);font-weight:700;font-size:13px" onclick="'+f.clear+';page=0;renderAll()">&times;</span></span>';
+  });
+  html+='<span style="margin-left:auto;font-size:11px;color:var(--gold);cursor:pointer;text-decoration:underline" onclick="activeCat=\'all\';activeCounty=\'all\';activeStage=\'all\';page=0;renderAll()">Clear all</span>';
+  html+='</div>';
+  return html;
+}
+
+function renderMarket(){
+  var fp=getFiltered();
+  var cats={},counties={},valBuckets={"$100M+":0,"$50M–$100M":0,"$25M–$50M":0,"$10M–$25M":0,"$5M–$10M":0,"<$5M":0};
+  var catVals={},countyVals={};
+  fp.forEach(function(p){
+    cats[p[5]]=(cats[p[5]]||0)+1;
+    catVals[p[5]]=(catVals[p[5]]||0)+p[4];
+    counties[p[3]]=(counties[p[3]]||0)+1;
+    countyVals[p[3]]=(countyVals[p[3]]||0)+p[4];
+    var v=p[4];
+    if(v>=1e8) valBuckets["$100M+"]++;
+    else if(v>=5e7) valBuckets["$50M–$100M"]++;
+    else if(v>=25e6) valBuckets["$25M–$50M"]++;
+    else if(v>=1e7) valBuckets["$10M–$25M"]++;
+    else if(v>=5e6) valBuckets["$5M–$10M"]++;
+    else valBuckets["<$5M"]++;
+  });
+
+  var html=renderFilterBar();
+  html+='<div class="chart-row">';
+  
+  /* Category breakdown */
+  html+='<div class="chart-box"><h3>Projects by Sector</h3>';
+  var sortedCats=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];});
+  var maxCat=cats[sortedCats[0]]||1;
+  sortedCats.forEach(function(c){
+    var pct=Math.round(cats[c]/maxCat*100);
+    var color=CAT_COLORS[c]||'#555';
+    html+='<div class="bar-row"><div class="bar-label">'+c+'</div>';
+    html+='<div class="bar-track" onclick="activeCat=\''+c.replace(/'/g,"\\'")+'\';page=0;renderAll()"><div class="bar-fill" style="width:'+pct+'%;background:'+color+';opacity:0.6"></div>';
+    html+='<div class="bar-info">'+cats[c]+' ('+fmt$(catVals[c])+')</div></div></div>';
+  });
+  html+='</div>';
+  
+  /* County breakdown */
+  html+='<div class="chart-box"><h3>Projects by County</h3>';
+  var sortedCounties=Object.keys(counties).sort(function(a,b){return counties[b]-counties[a];});
+  var maxCounty=counties[sortedCounties[0]]||1;
+  sortedCounties.slice(0,12).forEach(function(c){
+    var pct=Math.round(counties[c]/maxCounty*100);
+    html+='<div class="bar-row"><div class="bar-label">'+c.charAt(0)+c.slice(1).toLowerCase()+'</div>';
+    html+='<div class="bar-track" onclick="activeCounty=\''+c+'\';page=0;renderAll()"><div class="bar-fill" style="width:'+pct+'%;background:var(--gold);opacity:0.5"></div>';
+    html+='<div class="bar-info">'+counties[c]+' ('+fmt$(countyVals[c])+')</div></div></div>';
+  });
+  html+='</div>';
+  
+  html+='</div>';
+  
+  /* Value distribution */
+  html+='<div class="chart-box" style="max-width:100%;margin-bottom:16px"><h3>Pipeline Value Distribution</h3>';
+  var bucketOrder=["$100M+","$50M–$100M","$25M–$50M","$10M–$25M","$5M–$10M","<$5M"];
+  var maxBucket=Math.max.apply(null,bucketOrder.map(function(k){return valBuckets[k];}));
+  var bucketColors=["var(--red)","var(--amber)","var(--gold)","var(--blue)","var(--green)","var(--dim)"];
+  bucketOrder.forEach(function(k,i){
+    var pct=Math.round(valBuckets[k]/(maxBucket||1)*100);
+    html+='<div class="bar-row"><div class="bar-label">'+k+'</div>';
+    html+='<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+bucketColors[i]+';opacity:0.5"></div>';
+    html+='<div class="bar-info">'+valBuckets[k]+' projects</div></div></div>';
+  });
+  html+='</div>';
+  
+  /* Key insights */
+  html+='<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px">';
+  html+='<div style="font-size:14px;font-weight:700;color:var(--gold);margin-bottom:8px">Pipeline Insights</div>';
+  html+='<div style="font-size:12px;color:var(--dim);line-height:1.7">';
+  html+='<strong style="color:var(--text)">Fulton County dominates</strong> with 45% of all projects and the highest total pipeline value, reflecting Atlanta\'s urban core concentration. ';
+  html+='<strong style="color:var(--text)">Commercial Office is the top sector</strong> by project count, but Residential leads in total dollar value — large apartment and mixed-use developments are driving the most construction activity. ';
+  html+='<strong style="color:var(--text)">Healthcare</strong> represents 39 projects including hospital expansions, clinics, and senior living facilities — all requiring commercial HVAC, plumbing, and electrical skills. ';
+  html+='<strong style="color:var(--text)">80% of projects are in pre-construction</strong>, meaning the bulk of skilled trades demand from this pipeline is still ahead, creating a 6–18 month staffing runway.';
+  html+='</div></div>';
+  
+  document.getElementById('sec1').innerHTML=html;
+}
+
+/* Tab 2: Trade Demand */
+function renderTrades(){
+  var fp=getFiltered();
+  var tradeCounts={},tradeVals={},tradeByCat={},tradeHeadcount={},tradeHCByCat={};
+  var totalPipelineVal=0;
+  fp.forEach(function(p){
+    totalPipelineVal+=p[4]||0;
+    var trades=TRADE_MAP[p[5]]||["Electricians","HVAC","Plumbers"];
+    var hc=estimateHeadcount(p);
+    trades.forEach(function(t){
+      tradeCounts[t]=(tradeCounts[t]||0)+1;
+      tradeVals[t]=(tradeVals[t]||0)+p[4];
+      if(!tradeByCat[t]) tradeByCat[t]={};
+      tradeByCat[t][p[5]]=(tradeByCat[t][p[5]]||0)+1;
+      tradeHeadcount[t]=(tradeHeadcount[t]||0)+(hc[t]||0);
+      if(!tradeHCByCat[t]) tradeHCByCat[t]={};
+      tradeHCByCat[t][p[5]]=(tradeHCByCat[t][p[5]]||0)+(hc[t]||0);
+    });
+  });
+
+  var sortedTrades=Object.keys(tradeHeadcount).sort(function(a,b){return tradeHeadcount[b]-tradeHeadcount[a];});
+  var maxHC=tradeHeadcount[sortedTrades[0]]||1;
+  var totalHC=0;
+  sortedTrades.forEach(function(t){totalHC+=tradeHeadcount[t];});
+
+  var TRADE_COLORS={"HVAC":"#2ebe8a","Electricians":"#f49a2a","Plumbers":"#a67cff","Welders":"#ff6b9d","Heavy Equipment":"#D4AF37","Maintenance":"#4a9eff","Mechatronics":"#00d4ff","Sheet Metal":"#8aff8a","Millwrights":"#e85454"};
+
+  var html=renderFilterBar();
+  html+='<div class="section-title">Estimated Skilled Trades Workforce Demand</div>';
+  html+='<div class="section-sub">Headcount projections based on Lightcast staffing patterns + construction value across '+fp.length+' projects ('+fmt$(totalPipelineVal)+' total investment)</div>';
+
+  /* ── Primary chart: Estimated Headcount ── */
+  html+='<div class="chart-box" style="margin-bottom:16px"><h3>Estimated Workers Needed by Trade</h3>';
+  html+='<div style="font-size:10px;color:var(--dim);margin-bottom:10px">Total estimated skilled trades positions: <strong style="color:var(--gold)">'+Math.round(totalHC).toLocaleString()+'</strong></div>';
+  sortedTrades.forEach(function(t){
+    var hc=Math.round(tradeHeadcount[t]);
+    if(hc<1) return;
+    var pct=Math.round(tradeHeadcount[t]/maxHC*100);
+    var color=TRADE_COLORS[t]||'var(--dim)';
+    var existing=LIGHTCAST[t]?LIGHTCAST[t].emp:0;
+    var ratio=existing>0?(hc/existing*100).toFixed(0):'—';
+    html+='<div class="bar-row"><div class="bar-label trade-bar-label" style="color:'+color+'">'+t+'</div>';
+    html+='<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+color+';opacity:0.6"></div>';
+    html+='<div class="bar-info">'+hc.toLocaleString()+' workers · '+tradeCounts[t]+' projects · '+ratio+'% of existing workforce</div></div></div>';
+  });
+  html+='</div>';
+
+  /* ── KPI cards row ── */
+  html+='<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">';
+  var constrHC=0,preconHC=0;
+  fp.forEach(function(p){
+    var hc=estimateHeadcount(p);
+    var sum=0; for(var t in hc) sum+=hc[t];
+    if(p[6]==='C') constrHC+=sum; else preconHC+=sum;
+  });
+  html+='<div class="kpi" style="flex:1;min-width:160px"><div class="label">Total Trades Demand</div><div class="value">'+Math.round(totalHC).toLocaleString()+'</div><div class="sub">estimated positions across pipeline</div></div>';
+  html+='<div class="kpi" style="flex:1;min-width:160px"><div class="label">Active Now (Construction)</div><div class="value" style="color:var(--green)">'+Math.round(constrHC).toLocaleString()+'</div><div class="sub">workers needed on active projects</div></div>';
+  html+='<div class="kpi" style="flex:1;min-width:160px"><div class="label">Coming (Pre-Construction)</div><div class="value" style="color:var(--amber)">'+Math.round(preconHC).toLocaleString()+'</div><div class="sub">workers needed in 6–18 months</div></div>';
+  html+='<div class="kpi" style="flex:1;min-width:160px"><div class="label">Avg Workers / Project</div><div class="value">'+Math.round(totalHC/fp.length)+'</div><div class="sub">skilled trades per project</div></div>';
+  html+='</div>';
+
+  /* ── Sector breakdown per trade ── */
+  html+='<div class="chart-row">';
+  sortedTrades.slice(0,4).forEach(function(t){
+    var color=TRADE_COLORS[t]||'var(--dim)';
+    html+='<div class="chart-box"><h3 style="color:'+color+'">'+t+' — '+Math.round(tradeHeadcount[t]).toLocaleString()+' Workers by Sector</h3>';
+    var byCat=tradeHCByCat[t]||{};
+    var sortedByCat=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a];});
+    var maxBC=byCat[sortedByCat[0]]||1;
+    sortedByCat.forEach(function(c){
+      var hcVal=Math.round(byCat[c]);
+      if(hcVal<1) return;
+      var pctBC=Math.round(byCat[c]/maxBC*100);
+      var catColor=CAT_COLORS[c]||'#555';
+      html+='<div class="bar-row"><div class="bar-label" style="width:120px;font-size:10px">'+c+'</div>';
+      html+='<div class="bar-track"><div class="bar-fill" style="width:'+pctBC+'%;background:'+catColor+';opacity:0.5"></div>';
+      html+='<div class="bar-info" style="font-size:9px">'+hcVal.toLocaleString()+' workers</div></div></div>';
+    });
+    html+='</div>';
+  });
+  html+='</div>';
+
+  /* ── Demand vs Existing Workforce comparison ── */
+  html+='<div class="chart-box" style="margin-bottom:16px"><h3>Pipeline Demand as % of Existing ATL Workforce</h3>';
+  html+='<div style="font-size:10px;color:var(--dim);margin-bottom:10px">How much pipeline demand represents relative to current employed workers per trade (Lightcast, 2025)</div>';
+  var tensionTrades=sortedTrades.filter(function(t){return LIGHTCAST[t]&&LIGHTCAST[t].emp>10;});
+  tensionTrades.sort(function(a,b){
+    var ra=tradeHeadcount[a]/(LIGHTCAST[a].emp||1);
+    var rb=tradeHeadcount[b]/(LIGHTCAST[b].emp||1);
+    return rb-ra;
+  });
+  var maxTension=0;
+  tensionTrades.forEach(function(t){var r=tradeHeadcount[t]/(LIGHTCAST[t].emp||1);if(r>maxTension)maxTension=r;});
+  tensionTrades.forEach(function(t){
+    var existing=LIGHTCAST[t].emp;
+    var demand=Math.round(tradeHeadcount[t]);
+    var ratio=tradeHeadcount[t]/existing;
+    var pctBar=Math.round(ratio/maxTension*100);
+    var color=TRADE_COLORS[t]||'var(--dim)';
+    var tensionColor=ratio>0.15?'var(--red)':ratio>0.08?'var(--amber)':'var(--green)';
+    html+='<div class="bar-row"><div class="bar-label trade-bar-label" style="color:'+color+'">'+t+'</div>';
+    html+='<div class="bar-track"><div class="bar-fill" style="width:'+pctBar+'%;background:'+tensionColor+';opacity:0.6"></div>';
+    html+='<div class="bar-info">'+demand.toLocaleString()+' needed vs '+existing.toLocaleString()+' employed = <strong style="color:'+tensionColor+'">'+(ratio*100).toFixed(1)+'%</strong></div></div></div>';
+  });
+  html+='<div style="display:flex;gap:16px;margin-top:8px;font-size:10px">';
+  html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--red);margin-right:4px"></span>High tension (>15%)</span>';
+  html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--amber);margin-right:4px"></span>Moderate (8–15%)</span>';
+  html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green);margin-right:4px"></span>Manageable (<8%)</span>';
+  html+='</div></div>';
+
+  /* ── Methodology card ── */
+  html+='<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">';
+  html+='<div style="font-size:14px;font-weight:700;color:var(--gold);margin-bottom:8px">Methodology</div>';
+  html+='<div style="font-size:11px;color:var(--dim);line-height:1.8">';
+  html+='<strong style="color:var(--text)">Step 1 — Labor intensity:</strong> Each project\'s construction value is multiplied by a sector-specific labor intensity factor (workers per $1M) based on ENR/RS Means benchmarks. Healthcare and Data Centers use 4.5–5.0 workers/$M (MEP-heavy); Warehouses and Retail use 2.0–2.5/$M (less trades-intensive).<br>';
+  html+='<strong style="color:var(--text)">Step 2 — Trade distribution:</strong> The resulting worker count is distributed across applicable trades using Lightcast staffing pattern ratios for the ATL MSA construction industry (68,418 total workers, Q2 2025). Each trade\'s share is normalized to the set of trades relevant to that sector.<br>';
+  html+='<strong style="color:var(--text)">Step 3 — Tension ratio:</strong> Estimated demand is compared against Lightcast\'s current regional employment per trade to highlight where pipeline demand puts the most pressure on the existing workforce.<br>';
+  html+='<strong style="color:var(--text)">Key assumptions:</strong> These are peak concurrent positions, not unique hires — actual hiring needs depend on project phasing, duration overlap, and turnover. Values represent estimated skilled trades only (our 9 tracked trades), not total construction workforce.';
+  html+='</div></div>';
+
+  /* ── Staffing implications ── */
+  html+='<div style="background:var(--card);border:2px solid var(--gold);border-radius:10px;padding:16px;margin-top:8px">';
+  html+='<div style="font-size:14px;font-weight:700;color:var(--gold);margin-bottom:8px">Staffing Implications</div>';
+  html+='<div style="font-size:12px;color:var(--dim);line-height:1.7">';
+  var topTrade=sortedTrades[0],topHC=Math.round(tradeHeadcount[sortedTrades[0]]);
+  html+='<strong style="color:var(--text)">'+topTrade+'</strong> lead demand with an estimated '+topHC.toLocaleString()+' positions across the pipeline, reflecting their dominant share of construction employment in the ATL MSA. ';
+  html+='<strong style="color:var(--text)">'+Math.round(preconHC).toLocaleString()+' of '+Math.round(totalHC).toLocaleString()+' estimated positions</strong> are tied to pre-construction projects — representing the incoming wave over the next 6–18 months. ';
+  var highTension=tensionTrades.filter(function(t){return tradeHeadcount[t]/(LIGHTCAST[t].emp||1)>0.15;});
+  if(highTension.length>0){
+    html+='<strong style="color:var(--red)">High-tension trades</strong> ('+highTension.join(', ')+') show pipeline demand exceeding 15% of the existing regional workforce — these face the greatest staffing risk. ';
+  }
+  html+='The data center and healthcare segments — though fewer in count — generate disproportionate trades demand per project due to MEP intensity.';
+  html+='</div></div>';
+
+  document.getElementById('sec2').innerHTML=html;
+}
+
+function renderAll(){renderKPIs();renderProjects();renderMarket();renderTrades();}
+renderAll();
+</script>
+</body>
+</html>
